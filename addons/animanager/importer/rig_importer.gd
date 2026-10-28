@@ -192,6 +192,11 @@ func _import(
 			"part_rest_offset_y": bone.get("partRestOffsetY"),
 			"rest_world_rotation": bone.get("restWorldRotation"),
 			"part_base_sort_order": bone.get("partBaseSortOrder"),
+			# v1.7 optional keyframed part overrides: pack key →
+			# the same six render-hint fields as above, computed for
+			# the override raster. Converted to snake_case here so
+			# the runtime can splat them straight over the bone dict.
+			"part_overrides": _parse_part_overrides(bone.get("partOverrides")),
 		})
 
 	# Keyframes: same rename. ik_target_x/y are sentinel NAN when
@@ -216,6 +221,8 @@ func _import(
 			"part_sort_order": kf.get("partSortOrder"),
 			"ik_target_x": kf.get("ikTargetX", NAN),
 			"ik_target_y": kf.get("ikTargetY", NAN),
+			# v1.7: stepped part-override track (pack key or null).
+			"override_part": kf.get("overridePart"),
 		})
 
 	# IK chains: optional v1.1.
@@ -251,3 +258,26 @@ func _import(
 
 	var output_path: String = "%s.%s" % [save_path, _get_save_extension()]
 	return ResourceSaver.save(resource, output_path)
+
+
+# v1.7 partOverrides: {key: {partWidth, partHeight, partPivotX,
+# partPivotY, partRestOffsetX, partRestOffsetY}} → snake_case inner
+# dicts matching the bone's own hint fields, so the runtime can draw
+# an override by splatting them over the bone. Null in = null out.
+func _parse_part_overrides(raw: Variant) -> Variant:
+	if typeof(raw) != TYPE_DICTIONARY:
+		return null
+	var out := {}
+	for key in raw:
+		var hints: Variant = raw[key]
+		if typeof(hints) != TYPE_DICTIONARY:
+			continue
+		out[String(key)] = {
+			"part_width": hints.get("partWidth"),
+			"part_height": hints.get("partHeight"),
+			"part_pivot_x": hints.get("partPivotX"),
+			"part_pivot_y": hints.get("partPivotY"),
+			"part_rest_offset_x": hints.get("partRestOffsetX"),
+			"part_rest_offset_y": hints.get("partRestOffsetY"),
+		}
+	return out if not out.is_empty() else null

@@ -59,6 +59,10 @@ signal layer_finished
 @export_dir var sprite_pack_folder: String = "":
 	set(value):
 		sprite_pack_folder = value
+		# The override texture caches remember misses; a folder set
+		# AFTER a draw must let them retry (spec v1.7).
+		_override_tex_cache.clear()
+		_override_shade_cache.clear()
 		_auto_bind_from_sprite_pack()
 		_rebuild_shaded_children()
 		queue_redraw()
@@ -1014,6 +1018,12 @@ func _rebuild_indices() -> void:
 	_frames_by_bone.clear()
 	_ik_chains_by_leaf.clear()
 	_pose_by_uuid.clear()
+	# Part-override caches are rig-derived — stale entries from the
+	# previous rig must never leak into the next one.
+	_override_bone_cache.clear()
+	_override_tex_cache.clear()
+	_override_shade_cache.clear()
+	_shaded_override_keys.clear()
 	# Cloth/hair/limb sim state is deliberately KEPT: a character's
 	# clips share bone identities, so clearing it made every clip
 	# switch visibly re-settle the hair/cloth/legs from rest
@@ -1217,6 +1227,10 @@ func _rebuild_shaded_children() -> void:
 		if is_instance_valid(sprite):
 			sprite.queue_free()
 	_shaded_sprites.clear()
+	# Fresh children start at the BASE texture, so the per-child
+	# override memory must reset with them or the != guard would
+	# skip the first re-apply (spec v1.7 audit, 2026-10-27).
+	_shaded_override_keys.clear()
 	if not shaded or rig == null:
 		return
 
@@ -1280,9 +1294,48 @@ func _update_shaded_children() -> void:
 			sprite.visible = false
 			continue
 		var bone: Dictionary = _bone_by_uuid.get(uuid, {})
+		# v1.7 keyframed part override: a missing raster OR missing
+		# hints entry downgrades to the base part outright (spec
+		# §8.5: texture and hints never mix), and the Sprite2D is
+		# only touched when the key CHANGES.
+		var ov_key: Variant = _active_override_key(uuid)
+		if ov_key != null and (
+			not _has_override_hints(bone, String(ov_key))
+			or _override_texture(String(ov_key)) == null
+		):
+			ov_key = null
+		if _shaded_override_keys.get(uuid) != ov_key:
+			_apply_shaded_override(uuid, sprite, bone, ov_key)
+		var eff_bone := bone
+		if ov_key != null:
+			eff_bone = _effective_bone(uuid, bone, ov_key)
 		sprite.visible = true
-		sprite.transform = _part_transform_v1_2(bone, pose)
-		sprite.z_index = clampi(_sort_key_for_bone(uuid, bone), -4096, 4096)
+		sprite.transform = _part_transform_v1_2(eff_bone, pose)
+		sprite.z_index = clampi(_sort_key_for_bone(uuid, eff_bone), -4096, 4096)
+
+
+func _apply_shaded_override(
+	uuid: String, sprite: Sprite2D, bone: Dictionary, ov_key: Variant
+) -> void:
+	# Swap a shaded child's texture, pivot offset and mask uniforms
+	# onto the override (or back to the base part for null).
+	_shaded_override_keys[uuid] = ov_key
+	var eff := bone
+	var tex: Texture2D = _texture_for_bone(uuid, bone)
+	var shade := _shade_textures_for_bone(bone)
+	if ov_key != null:
+		eff = _effective_bone(uuid, bone, ov_key)
+		var ov_tex := _override_texture(String(ov_key))
+		if ov_tex != null:
+			tex = ov_tex
+		shade = _override_shade_textures(String(ov_key))
+	if tex != null:
+		sprite.texture = tex
+	sprite.offset = -_part_pivot_px(eff)
+	var mat := sprite.material as ShaderMaterial
+	if mat != null:
+		mat.set_shader_parameter("material_mask", shade.material)
+		mat.set_shader_parameter("normal_map", shade.normal)
 
 
 func _apply_shading_uniforms() -> void:
@@ -1713,9 +1766,20 @@ func _draw() -> void:
 			continue
 		if _shaded_sprites.has(uuid):
 			continue  # Rendered by its shaded child Sprite2D.
+		# v1.7 keyframed part override: swap the texture AND the
+		# render hints (pivot/dims/rest offset) together — a missing
+		# raster OR missing hints entry falls back to the base part
+		# entirely (spec §8.5: never mix the two).
+		var eff_bone := bone
 		var texture: Texture2D = _texture_for_bone(uuid, bone)
+		var ov_key: Variant = _active_override_key(uuid)
+		if ov_key != null and _has_override_hints(bone, String(ov_key)):
+			var ov_tex := _override_texture(String(ov_key))
+			if ov_tex != null:
+				texture = ov_tex
+				eff_bone = _effective_bone(uuid, bone, ov_key)
 		if texture != null:
-			_draw_bone_sprite(bone, pose, texture)
+			_draw_bone_sprite(eff_bone, pose, texture)
 		elif (
 			not any_bound
 			or (Engine.is_editor_hint() and draw_bones_in_editor)
@@ -1896,3 +1960,114 @@ func _interpolated_part_sort_order(uuid: String) -> Variant:
 		if kf.part_sort_order != null:
 			latest = int(kf.part_sort_order)
 	return latest
+
+
+# ── Keyframed part overrides (spec v1.7) ───────────────────────────
+
+# Per-(bone, key) merged bone dicts and per-key loaded textures —
+# both cleared when the rig changes (_rebuild_indices).
+var _override_bone_cache := {}
+var _override_tex_cache := {}
+var _override_shade_cache := {}
+# uuid → the override key its shaded child currently displays (null
+# = base part), so the swap only touches the Sprite2D on change.
+var _shaded_override_keys := {}
+
+
+func _active_override_key(uuid: String) -> Variant:
+	# Same stepped-latch rule as the app's getOverridePartIdAtFrame:
+	# the most recent keyframe at or before the current frame with a
+	# non-null override wins, and it HOLDS until a later keyframe
+	# sets a different one.
+	var frames: Array = _frames_by_bone.get(uuid, [])
+	var latest: Variant = null
+	for kf in frames:
+		if int(kf.frame_number) > int(_current_frame):
+			break
+		var ov: Variant = kf.get("override_part")
+		if ov != null and String(ov) != "":
+			latest = String(ov)
+	return latest
+
+
+func _has_override_hints(bone: Dictionary, key: String) -> bool:
+	# Spec §8.5 fallback gate: an override only engages when the bone
+	# carries a hints entry for the key — callers must never pair the
+	# override raster with the BASE part's placement hints.
+	var overrides: Variant = bone.get("part_overrides")
+	if typeof(overrides) != TYPE_DICTIONARY:
+		return false
+	return typeof((overrides as Dictionary).get(key)) == TYPE_DICTIONARY
+
+
+func _effective_bone(uuid: String, bone: Dictionary, ov_key: Variant) -> Dictionary:
+	# The bone dict with the override's render hints splatted over
+	# its own (pivot, dims, rest offset) so the shared v1.2 placement
+	# math draws the override raster exactly where the app did.
+	# Bones without hints for the key keep their own fields.
+	if ov_key == null:
+		return bone
+	# A bone with NO base part lacks rest_world_rotation, which the
+	# v1.2 transform math needs; merging hints onto it would flip it
+	# into that path and crash on the null. Keep it as-is (the
+	# legacy draw handles the texture alone).
+	if bone.get("rest_world_rotation") == null:
+		return bone
+	var overrides: Variant = bone.get("part_overrides")
+	if typeof(overrides) != TYPE_DICTIONARY:
+		return bone
+	var hints: Variant = (overrides as Dictionary).get(String(ov_key))
+	if typeof(hints) != TYPE_DICTIONARY:
+		return bone
+	var cache_key := "%s|%s" % [uuid, String(ov_key)]
+	if _override_bone_cache.has(cache_key):
+		return _override_bone_cache[cache_key]
+	var merged := bone.duplicate()
+	for field in hints:
+		if hints[field] != null:
+			merged[field] = hints[field]
+	_override_bone_cache[cache_key] = merged
+	return merged
+
+
+func _override_texture(key: String) -> Texture2D:
+	# Same two sources as bone textures: embedded bundle dict first,
+	# then a loose <sprite_pack_folder>/<key>.png. Cached (including
+	# misses) so scrubbing doesn't re-hit the filesystem.
+	if _override_tex_cache.has(key):
+		var cached: Variant = _override_tex_cache[key]
+		return cached if cached is Texture2D else null
+	var tex: Variant = null
+	if rig != null and rig.sprite_textures != null:
+		var embedded: Variant = rig.sprite_textures.get(key)
+		if embedded is Texture2D:
+			tex = embedded
+	if tex == null and sprite_pack_folder != null and sprite_pack_folder != "":
+		tex = _load_sidecar_png(
+			"%s/%s.png" % [sprite_pack_folder.rstrip("/"), key]
+		)
+	_override_tex_cache[key] = tex
+	return tex if tex is Texture2D else null
+
+
+func _override_shade_textures(key: String) -> Dictionary:
+	# Material/normal sidecars for an override key, mirroring
+	# _shade_textures_for_bone's sources. Cached like the albedo.
+	if _override_shade_cache.has(key):
+		return _override_shade_cache[key]
+	var out := {"material": null, "normal": null}
+	if rig != null:
+		var m: Variant = rig.material_textures.get(key)
+		if m is Texture2D:
+			out.material = m
+		var n: Variant = rig.normal_textures.get(key)
+		if n is Texture2D:
+			out.normal = n
+	if sprite_pack_folder != null and sprite_pack_folder != "":
+		var base := "%s/%s" % [sprite_pack_folder.rstrip("/"), key]
+		if out.material == null:
+			out.material = _load_sidecar_png(base + ".material.png")
+		if out.normal == null:
+			out.normal = _load_sidecar_png(base + ".normal.png")
+	_override_shade_cache[key] = out
+	return out
