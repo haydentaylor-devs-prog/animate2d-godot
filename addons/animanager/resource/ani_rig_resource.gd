@@ -17,6 +17,10 @@ extends Resource
 @export var frame_rate: int = 24
 @export var total_frames: int = 1
 @export var is_looping: bool = true
+# v1.8 optional: whole-scene horizontal mirror ("Make Mirror Copy"
+# animations). The app applies scale(-1, 1) around the scene origin at
+# draw time; the runtime does the same. False for older rigs.
+@export var mirror_x: bool = false
 
 # ── Skeleton ────────────────────────────────────────────────────────
 # Each entry is a Dictionary with the keys from the spec's §7:

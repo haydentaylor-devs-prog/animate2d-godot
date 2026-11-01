@@ -153,6 +153,7 @@ func _import(
 	resource.frame_rate = int(anim.get("frameRate", 24))
 	resource.total_frames = int(anim.get("totalFrames", 1))
 	resource.is_looping = anim.get("isLooping", true)
+	resource.mirror_x = anim.get("mirrorX", false)
 
 	# Bones: rename JSON camelCase → snake_case so downstream GDScript
 	# stays idiomatic. Keep every field — runtime needs `length`,

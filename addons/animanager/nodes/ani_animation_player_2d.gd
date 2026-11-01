@@ -1814,9 +1814,23 @@ func _texture_for_bone(uuid: String, bone: Dictionary) -> Texture2D:
 	return null
 
 
+func _scene_mirror_xf() -> Transform2D:
+	# v1.8 optional mirrorX: whole-scene horizontal flip around the
+	# scene origin, matching the app's canvas.scale(-1, 1). Identity
+	# for rigs without the flag. Pre-multiplied into every part
+	# placement (and the shaded children's transforms, which share
+	# _part_transform_v1_2) so the finished pose mirrors as one scene
+	# rather than per part.
+	if rig != null and rig.mirror_x:
+		return Transform2D.FLIP_X
+	return Transform2D.IDENTITY
+
+
 func _draw_bone_debug(pose: Dictionary) -> void:
-	draw_line(pose.world_start, pose.world_end, bone_color, bone_width)
-	draw_circle(pose.world_start, joint_radius, joint_color)
+	var m := _scene_mirror_xf()
+	draw_line(m * (pose.world_start as Vector2),
+		m * (pose.world_end as Vector2), bone_color, bone_width)
+	draw_circle(m * (pose.world_start as Vector2), joint_radius, joint_color)
 
 
 func _draw_bone_sprite(
@@ -1914,7 +1928,7 @@ func _part_transform_v1_2(bone: Dictionary, pose: Dictionary) -> Transform2D:
 		xf = xf.translated_local(-bs)
 	if bone.part_flip_x:
 		xf = xf.scaled_local(Vector2(-1.0, 1.0))
-	return xf
+	return _scene_mirror_xf() * xf
 
 
 func _draw_bone_sprite_legacy(
@@ -1928,7 +1942,7 @@ func _draw_bone_sprite_legacy(
 	if not bone.root_joint_at_start:
 		pivot = pose.world_end
 
-	var part_xf := Transform2D(
+	var part_xf := _scene_mirror_xf() * Transform2D(
 		float(pose.world_rotation) + float(bone.part_rotation_offset),
 		pivot,
 	)
