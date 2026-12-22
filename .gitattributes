@@ -1,0 +1,8 @@
+# Asset Store / "Download ZIP" hygiene (the store docs' recommended
+# pattern): strip everything except addons/ from generated archives so
+# consumers get only the installable plugin — no docs/media GIFs, no
+# examples. Line endings normalized to LF for cross-platform Godot.
+* text=auto eol=lf
+/** export-ignore
+/addons !export-ignore
+/addons/** !export-ignore
