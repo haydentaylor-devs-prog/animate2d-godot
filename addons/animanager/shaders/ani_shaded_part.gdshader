@@ -1,6 +1,6 @@
 shader_type canvas_item;
 
-// AniManager shaded-part shader (spec v1.6 §2.3). One instance per
+// AniMate:2D shaded-part shader (spec v1.6 §2.3). One instance per
 // bound part when AniAnimationPlayer2D.shaded is on. Lights flat 2D
 // art from the shade-mask sidecars AniMate exports with a .animrig:
 //

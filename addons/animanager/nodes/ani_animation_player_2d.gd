@@ -52,7 +52,7 @@ signal layer_finished
 		queue_redraw()
 
 # Optional path to a folder of PNGs named by bone name (matching what
-# AniManager's "Export Rig" produces in its sister `.parts/` folder).
+# AniMate:2D's "Export Rig" produces in its sister `.parts/` folder).
 # When set, on rig assignment we auto-fill sprite_bindings with every
 # bone whose name matches a PNG in the folder. Explicit entries in
 # sprite_bindings take precedence — they're never overwritten.
@@ -359,7 +359,7 @@ var _ik_chains_by_leaf: Dictionary = {}       # leaf_uuid → chain Dict
 
 # Per-frame transforms (rebuilt each tick).
 # Per-frame pose data, keyed by bone uuid. Each entry is a Dictionary
-# mirroring BoneWorldTransform in the AniManager source:
+# mirroring BoneWorldTransform in the AniMate:2D app source:
 #   world_start: Vector2  — bone's start joint in world space
 #   world_end:   Vector2  — bone's end joint in world space
 #   world_rotation: float — bone's world-space rotation (radians)
@@ -1158,7 +1158,7 @@ func _auto_bind_from_sprite_pack() -> void:
 		var dir := DirAccess.open(sprite_pack_folder)
 		if dir == null:
 			push_warning(
-				"AniManager: sprite_pack_folder %s does not exist or isn't readable"
+				"[AniMate:2D] sprite_pack_folder %s does not exist or isn't readable"
 					% sprite_pack_folder
 			)
 		else:
@@ -1189,7 +1189,7 @@ func _auto_bind_from_sprite_pack() -> void:
 	# Note: assigning a key into the existing Dictionary doesn't fire
 	# the @export setter — that's fine, we don't want recursion. The
 	# redraw is triggered by whichever caller set rig / sprite_pack_folder.
-	print("AniManager: auto-bound %d sprite(s)" % bound_count)
+	print("[AniMate:2D] auto-bound %d sprite(s)" % bound_count)
 
 
 # Loads a PNG by path, falling back to a raw Image read when Godot's
@@ -1460,7 +1460,7 @@ var _root_baseline: Vector2 = Vector2.ZERO
 
 
 func _evaluate_pose(frame: float) -> void:
-	# Model mirrors BoneTransformCalculator in the AniManager source:
+	# Model mirrors BoneTransformCalculator in the AniMate:2D app source:
 	# bones are described by world start + end joints + world rotation,
 	# not by composing parent-relative Transform2Ds. A bone's start
 	# joint follows its parent's end joint (or start joint when
@@ -1840,7 +1840,7 @@ func _draw_bone_sprite(
 	# exporter shipped part-render hints, and the legacy
 	# centered-on-pivot fallback for older rigs (or rigs exported
 	# without sprite_repository wired). The preferred path mirrors
-	# puppet_view._computePlacement in the AniManager source, so
+	# puppet_view._computePlacement in the AniMate:2D app source, so
 	# sprites land where the artist saw them on the tablet.
 	if bone.get("part_rest_offset_x") != null:
 		_draw_bone_sprite_v1_2(bone, pose, texture)
@@ -1879,7 +1879,7 @@ func _part_transform_v1_2(bone: Dictionary, pose: Dictionary) -> Transform2D:
 	# Spec §10.3 placement for v1.2 rigs: pivot-anchored, with the
 	# bone-local rest offset rotated by the delta between current and
 	# rest world rotation. Mirrors puppet_view._computePlacement in
-	# the AniManager source, so sprites land where the artist saw
+	# the AniMate:2D app source, so sprites land where the artist saw
 	# them on the tablet.
 	var delta := float(pose.world_rotation) - float(bone.rest_world_rotation)
 	var cos_d := cos(delta)

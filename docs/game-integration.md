@@ -1,10 +1,10 @@
-# Integrating AniManager Rigs into a Godot Game
+# Integrating AniMate:2D Rigs into a Godot Game
 
-**Audience:** developer using the AniManager Godot 4 plugin to drop
+**Audience:** developer using the AniMate:2D Godot 4 plugin to drop
 authored 2D skeletal animations into a game project.
 **Prereqs:** plugin installed and enabled (see repo README).
 **Spec reference:** the `.rig` file format is defined at
-`animanager/docs/rig-spec.md` in the AniManager repo — this doc is
+`animanager/docs/rig-spec.md` in the AniMate:2D repo — this doc is
 the *integration* side (what your Godot code touches), not the file
 format itself.
 
@@ -76,7 +76,7 @@ YourScene (Node2D)
 
 That's the whole setup for a `.animrig` — sprites bind automatically
 from the bundle's embedded textures on `rig` assignment. You'll see
-`AniManager: auto-bound N sprite(s)` in the Output panel confirming.
+`[AniMate:2D] auto-bound N sprite(s)` in the Output panel confirming.
 
 For a bare `.rig` with a sister folder:
 
@@ -107,7 +107,7 @@ Explicit entries **always win** over auto-bind — the auto-bind pass
 only fills in keys that aren't already set. Keys can be a bone's
 `uuid` (stable across renames, ugly) or `name` (readable, must
 match exactly, case-sensitive). Name lookup is preferred for
-game-side code because renames in AniManager keep uuids stable but
+game-side code because renames in AniMate:2D keep uuids stable but
 break code that expects them to change.
 
 ---
@@ -292,7 +292,7 @@ func _process(delta: float) -> void:
     move_and_slide()
 ```
 
-Then in AniManager either zero out the root translate keyframes
+Then in AniMate:2D either zero out the root translate keyframes
 (and use the extracted motion), or subtract them from the player
 node's position after `_process` so the character stays in place
 in the scene while the animation drives the CharacterBody2D.
@@ -304,7 +304,7 @@ Both models are valid; pick one project-wide.
 Two options:
 
 1. **Author them as bones.** Add invisible bones for hit volumes
-   in AniManager, don't bind sprites to them, then in Godot
+   in AniMate:2D, don't bind sprites to them, then in Godot
    attach an `Area2D` positioned via `get_bone_world_transform`
    each frame.
 2. **Static shapes parented to bones via node references.** Add a
@@ -347,7 +347,7 @@ Two options:
 **"Sprites are in the wrong place / rotated wrong."**
 - The rig might be pre-v1.2 (no `part_rest_offset_x/y` etc.). The
   runtime falls back to the legacy path which centers sprites on
-  bone start joints and ignores pivots. Re-export from AniManager
+  bone start joints and ignores pivots. Re-export from AniMate:2D
   after updating.
 - `part_flip_x/y` might be flipping in the wrong direction because
   of a scene-level scale flip. Only one flip layer at a time.
@@ -366,7 +366,7 @@ Two options:
 
 **"IK looks wrong at the extremes."**
 - `pole_side` in the IK chain determines elbow bend direction.
-  Re-export from AniManager with the correct pole side, or
+  Re-export from AniMate:2D with the correct pole side, or
   temporarily override with `rig.ik_chains[i].pole_side = -1`
   to test.
 - When the target is exactly at max reach, the analytic solver
@@ -377,7 +377,7 @@ Two options:
 
 ## 10. What the plugin does NOT do
 
-- **Bundle audio.** Per-frame audio clips authored in AniManager
+- **Bundle audio.** Per-frame audio clips authored in AniMate:2D
   don't ship in the `.rig` yet (spec v2). Handle sound via
   `animation_event` callbacks that trigger your own `AudioStreamPlayer`s.
 - **Runtime rig editing.** The `AniRigResource` is meant to be

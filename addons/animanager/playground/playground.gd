@@ -1,6 +1,6 @@
 extends Node2D
 ## AniMate Playground (2026-09-25 rework) — character-centric
-## authoring bench for AniManager rigs.
+## authoring bench for AniMate:2D rigs.
 ##
 ## Flow: a MAIN MENU of created characters → per-character workspace
 ## with two modes:
@@ -933,7 +933,7 @@ func _prompt_add_rig() -> void:
 	var d := FileDialog.new()
 	d.access = FileDialog.ACCESS_RESOURCES
 	d.file_mode = FileDialog.FILE_MODE_OPEN_FILE
-	d.filters = ["*.animrig, *.rig, *.tres ; AniManager rigs"]
+	d.filters = ["*.animrig, *.rig, *.tres ; AniMate:2D rigs"]
 	d.current_dir = "res://animations" if DirAccess.dir_exists_absolute(
 		"res://animations") else "res://"
 	d.file_selected.connect(func(path: String) -> void:

@@ -1,4 +1,4 @@
-# AniManager — Godot 4 Runtime
+# AniMate:2D — Godot 4 Runtime
 
 [![Godot 4.x](https://img.shields.io/badge/Godot-4.x-blue.svg)](https://godotengine.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
@@ -164,7 +164,7 @@ Remove-Item -Recurse -Force temp
 (bash: `mkdir -p addons && cp -r temp/addons/animanager addons/ && rm -rf temp`)
 
 Then in Godot: **Project → Project Settings → Plugins → tick
-AniManager**. Any `.rig`/`.animrig` files in the project reimport
+AniMate:2D**. Any `.rig`/`.animrig` files in the project reimport
 automatically. To update, replace the folder and
 **Project → Reload Current Project** — stable `.uid` sidecars keep
 scene references intact.

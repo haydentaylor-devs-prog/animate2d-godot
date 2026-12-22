@@ -2,11 +2,11 @@
 class_name AniRigResource
 extends Resource
 
-# In-memory representation of one parsed AniManager .rig file.
+# In-memory representation of one parsed AniMate:2D .rig file.
 # Produced by the EditorImportPlugin at import time and saved as a
 # .tres. Consumed by AniAnimationPlayer2D at runtime.
 #
-# Schema mirrors the .rig JSON (see the spec doc in the AniManager
+# Schema mirrors the .rig JSON (see the spec doc in the AniMate:2D
 # repo, docs/rig-spec.md). All fields use Godot-native types so the
 # resource survives ResourceSaver/Loader round-trips cleanly.
 

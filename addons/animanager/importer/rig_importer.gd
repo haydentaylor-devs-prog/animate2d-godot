@@ -22,7 +22,7 @@ func _get_importer_name() -> String:
 
 
 func _get_visible_name() -> String:
-	return "AniManager Rig"
+	return "AniMate:2D Rig"
 
 
 func _get_recognized_extensions() -> PackedStringArray:
@@ -81,10 +81,10 @@ func _import(
 	if source_file.get_extension().to_lower() == "animrig":
 		var reader := ZIPReader.new()
 		if reader.open(source_file) != OK:
-			push_error("AniManager: could not open .animrig %s" % source_file)
+			push_error("[AniMate:2D] could not open .animrig %s" % source_file)
 			return FAILED
 		if not reader.file_exists("manifest.rig"):
-			push_error("AniManager: .animrig missing manifest.rig entry")
+			push_error("[AniMate:2D] .animrig missing manifest.rig entry")
 			reader.close()
 			return FAILED
 		manifest_text = reader.read_file("manifest.rig").get_string_from_utf8()
@@ -103,7 +103,7 @@ func _import(
 			var png_bytes := reader.read_file(entry)
 			var img := Image.new()
 			if img.load_png_from_buffer(png_bytes) != OK:
-				push_warning("AniManager: failed to decode %s" % entry)
+				push_warning("[AniMate:2D] failed to decode %s" % entry)
 				continue
 			var stem := entry.substr(6, entry.length() - 6 - 4)  # strip "parts/" and ".png"
 			var tex := ImageTexture.create_from_image(img)
@@ -117,7 +117,7 @@ func _import(
 	else:
 		var file := FileAccess.open(source_file, FileAccess.READ)
 		if file == null:
-			push_error("AniManager: could not open .rig file %s" % source_file)
+			push_error("[AniMate:2D] could not open .rig file %s" % source_file)
 			return FAILED
 		manifest_text = file.get_as_text()
 		file.close()
@@ -125,22 +125,22 @@ func _import(
 	var json := JSON.new()
 	var err := json.parse(manifest_text)
 	if err != OK:
-		push_error("AniManager: .rig JSON parse failed: %s" % json.get_error_message())
+		push_error("[AniMate:2D] .rig JSON parse failed: %s" % json.get_error_message())
 		return FAILED
 
 	var data: Variant = json.data
 	if typeof(data) != TYPE_DICTIONARY:
-		push_error("AniManager: .rig root is not a JSON object")
+		push_error("[AniMate:2D] .rig root is not a JSON object")
 		return FAILED
 
 	# Spec §3 guard rails.
 	if data.get("kind", "") != "animanager.rig":
-		push_error("AniManager: file rejected — kind != \"animanager.rig\"")
+		push_error("[AniMate:2D] file rejected — kind != \"animanager.rig\"")
 		return FAILED
 	var format_version: int = int(data.get("formatVersion", 0))
 	if format_version <= 0 or format_version > 1:
 		push_error(
-			"AniManager: unsupported formatVersion %d (this plugin supports 1)" %
+			"[AniMate:2D] unsupported formatVersion %d (this plugin supports 1)" %
 				format_version
 		)
 		return FAILED

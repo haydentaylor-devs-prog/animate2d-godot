@@ -1,7 +1,7 @@
-# AniManager — Godot 4 Runtime
+# AniMate:2D — Godot 4 Runtime
 
 Importer and runtime for `.rig` / `.animrig` files authored in
-AniMate, the 2D skeletal animation studio for iPad and Windows.
+AniMate:2D, the 2D skeletal animation studio for iPad and Windows.
 
 - Drop this `addons/animanager/` folder into your project and enable
   the plugin in Project Settings → Plugins.
