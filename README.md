@@ -155,7 +155,7 @@ Copy `addons/animanager/` into your project's `addons/` directory:
 
 ```powershell
 cd <your-godot-project>
-git clone https://github.com/haydentaylor-devs-prog/animanager-godot.git temp
+git clone https://github.com/haydentaylor-devs-prog/animate2d-godot.git temp
 New-Item -ItemType Directory -Force -Path addons | Out-Null
 Move-Item temp\addons\animanager addons\
 Remove-Item -Recurse -Force temp
@@ -290,7 +290,7 @@ physics, so the format spec, the exporter, and this runtime stay
 provably in sync.
 
 Bug reports, format questions, and PRs are welcome via
-[GitHub issues](https://github.com/haydentaylor-devs-prog/animanager-godot/issues).
+[GitHub issues](https://github.com/haydentaylor-devs-prog/animate2d-godot/issues).
 
 ## License
 

@@ -9,6 +9,6 @@ AniMate:2D, the 2D skeletal animation studio for iPad and Windows.
   into the project, and add an `AniAnimationPlayer2D` node.
 
 Full documentation, media, and the integration guide live in the
-repository: https://github.com/haydentaylor-devs-prog/animanager-godot
+repository: https://github.com/haydentaylor-devs-prog/animate2d-godot
 
 License: MIT (see LICENSE in this folder).
