@@ -48,7 +48,7 @@ var _active_rig_path := ""
 var _rig_cache: Dictionary = {}
 
 var _ani: AniAnimationPlayer2D
-var _joy: VirtualJoystick
+var _joy: PlaygroundJoystick
 var _weapon: Sprite2D
 var _sway_t := 0.0
 var _base_pos: Vector2
@@ -389,7 +389,7 @@ func _enter_character(id: String) -> void:
 	_scrub_box.visible = true
 	_apply_panel_state()
 	if _joy == null:
-		_joy = VirtualJoystick.new()
+		_joy = PlaygroundJoystick.new()
 		_joy.anchor_top = 1.0
 		_joy.anchor_bottom = 1.0
 		_joy.offset_left = 48
@@ -3167,7 +3167,10 @@ func _btn_into(parent: Container, text: String, on_press: Callable) -> void:
 
 ## Literal transparent on-screen joystick: click inside, drag to
 ## tilt; the knob follows and snaps back on release.
-class VirtualJoystick extends Control:
+# Named PlaygroundJoystick, not VirtualJoystick: Godot 4.8 ships a
+# native class of that name, and an inner class hiding it is a parse
+# error from 4.8 on.
+class PlaygroundJoystick extends Control:
 	var deflect := Vector2.ZERO
 	var _active := false
 	const RADIUS := 70.0
