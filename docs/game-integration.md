@@ -164,6 +164,17 @@ transform composes with the pose transforms, so parenting the
 node under another `Node2D` and moving that parent works exactly
 as you'd expect.
 
+### Texture filtering
+
+`AniAnimationPlayer2D` defaults its CanvasItem **Texture > Filter**
+to **Nearest** (child part sprites inherit it). Godot projects
+default canvas filtering to Linear, which blurs part art and bleeds
+gray halos from the transparent texels around part edges — Nearest
+reproduces what you authored in AniMate:2D. If you scale a rig by a
+non-integer factor and see stair-stepping, switch the node's filter
+back to Linear and apply `ani_crisp_sprite.gdshader` to keep edges
+clean (see the shader's header comment).
+
 ---
 
 ## 6. Attaching game logic to bones

@@ -831,6 +831,17 @@ func get_part_material(bone_uuid_or_name: String) -> ShaderMaterial:
 
 # ── Lifecycle ──────────────────────────────────────────────────────
 
+func _init() -> void:
+	# Fresh projects default canvas filtering to LINEAR, which blurs
+	# AniMate:2D part art and bleeds gray halos from the transparent
+	# texels at part edges. Child part sprites inherit this node's
+	# filter, so defaulting it to NEAREST makes rigs match the
+	# authoring app out of the box. Set it back to LINEAR on the node
+	# (pair with ani_crisp_sprite.gdshader) when scaling rigs by
+	# non-integer factors.
+	texture_filter = TEXTURE_FILTER_NEAREST
+
+
 func _ready() -> void:
 	_rebuild_indices()
 	_evaluate_pose(_current_frame)
