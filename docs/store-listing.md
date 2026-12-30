@@ -58,5 +58,5 @@ First public release. Importer for .rig and .animrig files, AniAnimationPlayer2D
 
 ## Donation link
 
-Single URL field: https://htdevs.net/support.html
+Single URL field: https://htdevs.net/donate.html
 (site support page listing both Patreon and Ko-fi; added 2026-12-29)
