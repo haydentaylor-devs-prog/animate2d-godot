@@ -32,7 +32,7 @@ What you get:
 
 Pure GDScript, no GDExtension, nothing to compile. MIT licensed. The .rig format is fully documented, and the importer is exercised by an automated test suite in a consuming game project.
 
-Get the authoring app: https://htdevs.net
+Get the authoring app: https://animate.htdevs.net
 
 ## AI usage disclosure (mandatory field)
 
@@ -58,5 +58,5 @@ First public release. Importer for .rig and .animrig files, AniAnimationPlayer2D
 
 ## Donation link
 
-Single URL field: https://htdevs.net/donate.html
+Single URL field: https://animate.htdevs.net/donate
 (site support page listing both Patreon and Ko-fi; added 2026-12-29)
