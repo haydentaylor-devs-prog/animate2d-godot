@@ -695,9 +695,13 @@ func _dispatch_layer_events(upto: int) -> void:
 	for ev in _layer_rig.events:
 		var f := int(ev.get("frame", 0))
 		if f > _layer_last_event_frame and f <= upto:
-			_layer_last_event_frame = f
 			emit_signal("animation_event",
 				String(ev.get("name", "")), String(ev.get("payload", "")))
+	# Track AFTER the loop (mirrors _dispatch_events): advancing the
+	# tracker per-emission dropped the second event on a shared frame
+	# and, with file-ordered (unsorted) events, permanently skipped
+	# any event listed after a later-frame one.
+	_layer_last_event_frame = maxi(_layer_last_event_frame, upto)
 
 
 ## Local pose source for the FK walk: base (crossfade-aware) local,
@@ -1006,6 +1010,18 @@ func _dispatch_events(new_int_frame: int, wrapped: bool) -> void:
 		_last_event_int_frame = new_int_frame
 		return
 	if wrapped:
+		# Flush the cycle's TAIL first: a tick that crosses both the
+		# final integer frame and the wrap (speed > ~2.5x, a frame
+		# hitch, high-fps rigs) used to silently skip every event
+		# between the last-fired frame and total_frames - 1. Same
+		# flush _advance_layer already does before ITS wrap.
+		for ev in rig.events:
+			var tail_f: int = int(ev.get("frame", 0))
+			if tail_f > _last_event_int_frame and tail_f <= rig.total_frames - 1:
+				emit_signal(
+					"animation_event",
+					String(ev.get("name", "")), String(ev.get("payload", "")),
+				)
 		_last_event_int_frame = -1
 	if new_int_frame <= _last_event_int_frame:
 		return
